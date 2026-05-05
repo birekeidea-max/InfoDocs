@@ -1,0 +1,6 @@
+{
+  "name": "InfoDocs RDC",
+  "description": "Plateforme citoyenne pour les procédures administratives et l'accompagnement social (genre, masculinité positive, gestion des conflits) en RDC.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": []
+}

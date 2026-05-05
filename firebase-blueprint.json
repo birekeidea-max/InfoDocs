@@ -1,0 +1,53 @@
+{
+  "entities": {
+    "GlobalStats": {
+      "title": "Global Stats",
+      "description": "Global application statistics like total downloads",
+      "type": "object",
+      "properties": {
+        "totalDownloads": { "type": "number", "description": "Cumulative number of downloads" }
+      },
+      "required": ["totalDownloads"]
+    },
+    "ActiveSession": {
+      "title": "Active Session",
+      "description": "Represents an active user session for real-time presence",
+      "type": "object",
+      "properties": {
+        "lastSeen": { "type": "string", "format": "date-time", "description": "Timestamp of last activity" },
+        "userId": { "type": "string", "description": "ID of the user" }
+      },
+      "required": ["lastSeen"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "A user comment on a procedure",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "ID of the commenter" },
+        "userName": { "type": "string", "description": "Name of the commenter" },
+        "text": { "type": "string", "description": "Content of the comment" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["userId", "userName", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "stats/global": {
+      "schema": "GlobalStats",
+      "description": "Single document for global counters"
+    },
+    "active_sessions/{sessionId}": {
+      "schema": "ActiveSession",
+      "description": "Collection of current active sessions"
+    },
+    "procedures/{procedureId}/comments/{commentId}": {
+      "schema": "Comment",
+      "description": "Comments for a specific procedure"
+    },
+    "users/{userId}/favorites/{procedureId}": {
+      "schema": "object",
+      "description": "User's bookmarked procedures"
+    }
+  }
+}

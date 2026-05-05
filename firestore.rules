@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidComment(data) {
+      return data.keys().hasAll(['userId', 'userName', 'text', 'createdAt']) && 
+             data.keys().size() == 4 &&
+             data.userId == request.auth.uid &&
+             data.userName is string && data.userName.size() <= 100 &&
+             data.text is string && data.text.size() <= 1000 &&
+             data.createdAt == request.time;
+    }
+
+    function isValidSession(data) {
+      return data.keys().hasAll(['userId', 'lastSeen']) &&
+             data.keys().size() == 2 &&
+             data.userId == request.auth.uid &&
+             data.lastSeen == request.time;
+    }
+
+    function isValidGlobalStats(data) {
+      return data.keys().hasAll(['totalDownloads']) &&
+             data.keys().size() == 1 &&
+             data.totalDownloads is number &&
+             data.totalDownloads >= 0;
+    }
+
+    // --- Rules ---
+
+    // Global Stats
+    match /stats/global {
+      allow read: if true; // Publicly readable
+      allow create: if isSignedIn() && isValidGlobalStats(incoming());
+      allow update: if isSignedIn() && 
+                    isValidGlobalStats(incoming()) &&
+                    incoming().totalDownloads == existing().totalDownloads + 1;
+    }
+
+    // Active Sessions (Presence)
+    match /active_sessions/{sessionId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(sessionId) && isValidSession(incoming());
+      allow delete: if false; // Auto-cleanup should handle this or just let docs expire if TTL is available
+    }
+
+    // Comments
+    match /procedures/{procedureId}/comments/{commentId} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidId(procedureId) && isValidId(commentId) && isValidComment(incoming());
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // Favorites
+    match /users/{userId}/favorites/{procedureId} {
+      allow list: if isSignedIn() && request.auth.uid == userId;
+      allow get, write: if isSignedIn() && request.auth.uid == userId && isValidId(procedureId);
+    }
+  }
+}
